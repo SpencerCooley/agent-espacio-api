@@ -88,30 +88,53 @@ def _get_loop() -> Optional[asyncio.AbstractEventLoop]:
 
 def _get_channels(event: dict) -> list[str]:
     """
-    Determine the channels an event should be broadcast to.
+    Route an event to its target channels.
 
-    For move events, broadcasts to both source and destination folders.
-    Deploy events also go to artifact:{id}.
-    For other events, returns the single folder channel or 'global'.
+    Channels:
+      - folder:{id}: folder membership/lifecycle changes (folder/asset/
+        artifact created, deleted, moved and folder_contents_changed)
+      - artifact:{id}: artifact state changes (artifact.updated and future
+        type-specific artifact events); artifact.deleted and artifact.moved
+        target both the artifact and folder channels
+      - global: fallback when no specific channel applies
     """
-    channels = []
+    channels: list[str] = []
+
+    def add(channel: str) -> None:
+        if channel not in channels:
+            channels.append(channel)
+
+    event_type = event.get("event_type") or ""
     folder_id = event.get("folder_id")
-    if folder_id:
-        channels.append(f"folder:{folder_id}")
-    payload = event.get("payload", {})
+    resource_id = event.get("resource_id")
+    payload = event.get("payload") or {}
+
+    if event_type.startswith("artifact."):
+        if event_type == "artifact.created":
+            if folder_id:
+                add(f"folder:{folder_id}")
+        elif event_type in ("artifact.deleted", "artifact.moved"):
+            if resource_id:
+                add(f"artifact:{resource_id}")
+            if folder_id:
+                add(f"folder:{folder_id}")
+        else:
+            # artifact.updated, artifact.deploy*, and future artifact state events
+            if resource_id:
+                add(f"artifact:{resource_id}")
+            elif folder_id:
+                add(f"folder:{folder_id}")
+    else:
+        # folder.*, asset.*, folder_contents_changed, and fallback events
+        if folder_id:
+            add(f"folder:{folder_id}")
+
     source_folder_id = payload.get("source_folder_id")
     if source_folder_id and source_folder_id != folder_id:
-        channels.append(f"folder:{source_folder_id}")
-    # Artifact-scoped events (deploy status, etc.)
-    resource_id = event.get("resource_id")
-    event_type = event.get("event_type") or ""
-    if resource_id and (
-        event_type.startswith("artifact.deploy")
-        or event_type.startswith("artifact.")
-    ):
-        channels.append(f"artifact:{resource_id}")
+        add(f"folder:{source_folder_id}")
+
     if not channels:
-        channels.append("global")
+        add("global")
     return channels
 
 

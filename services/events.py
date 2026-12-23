@@ -35,11 +35,22 @@ def publish_event(
     
     Called from routers after successful mutations.
     
+    Event contract:
+      - Artifact state changes publish 'artifact.updated' with resource_id set
+        to the artifact id, folder_id for scope filtering, actor metadata, and
+        payload {name, artifact_type, updated_at}. The event is an invalidation
+        signal: clients fetch GET /artifacts/{id} for the authoritative source
+        of truth. Content is never sent in the event.
+      - Future per-artifact-type state events use the 'artifact.<type>.*'
+        namespace and are routed to the same artifact:{id} channel.
+      - Lifecycle events (created/deleted/moved) continue to notify folder
+        channels so open folder views stay current.
+
     Args:
-        event_type: Type of event (e.g., 'folder.created', 'asset.deleted')
+        event_type: Type of event (e.g., 'folder.created', 'artifact.updated')
         folder_id: ID of the folder affected by the event
         resource_id: ID of the created/deleted/updated resource
-        payload: Optional extra data (name, type, etc.)
+        payload: Optional extra data (name, type, updated_at, etc.)
         actor: Optional actor info (type, id, name)
     """
     event = {

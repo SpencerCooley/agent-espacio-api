@@ -231,6 +231,17 @@ async def update_artifact(
             db, scope, request.folder_id, detail="Destination folder is out of scope"
         )
 
+    changed = any((
+        request.name is not None and request.name != artifact.name,
+        request.type is not None and request.type != artifact.type,
+        request.description is not None and request.description != artifact.description,
+        request.content is not None and request.content != artifact.content,
+        request.meta is not None and request.meta != artifact.meta,
+        request.folder_id is not None and request.folder_id != artifact.folder_id,
+    ))
+    if not changed:
+        return artifact
+
     try:
         original_folder_id = str(artifact.folder_id) if artifact.folder_id else "00000000-0000-0000-0000-000000000001"
         updated = controllers.artifact.update_artifact(
@@ -244,14 +255,25 @@ async def update_artifact(
             folder_id=request.folder_id,
         )
         new_folder_id = str(updated.folder_id) if updated.folder_id else "00000000-0000-0000-0000-000000000001"
-        
+        actor = {
+            "type": "user" if current_user else "agent",
+            "id": str(current_user.id) if current_user else None,
+            "name": current_user.email if current_user else None,
+        }
+        publish_event(
+            event_type="artifact.updated",
+            folder_id=new_folder_id,
+            resource_id=str(artifact_id),
+            payload={
+                "name": updated.name,
+                "artifact_type": updated.type,
+                "updated_at": updated.updated_at.isoformat() if updated.updated_at else None,
+            },
+            actor=actor,
+        )
+
         # Emit move event if folder changed
-        if request.folder_id is not None and new_folder_id != original_folder_id:
-            actor = {
-                "type": "user" if current_user else "agent",
-                "id": str(current_user.id) if current_user else None,
-                "name": current_user.email if current_user else None,
-            }
+        if new_folder_id != original_folder_id:
             publish_event(
                 event_type="artifact.moved",
                 folder_id=new_folder_id,
@@ -259,7 +281,7 @@ async def update_artifact(
                 payload={"name": updated.name, "source_folder_id": original_folder_id},
                 actor=actor,
             )
-        
+
         return updated
     except ValueError as e:
         raise HTTPException(
@@ -340,6 +362,23 @@ async def share_artifact(
     assert_artifact_in_scope(db, scope, artifact)
     
     updated = controllers.artifact.share.toggle_artifact_share(db, artifact)
+    folder_id = str(updated.folder_id) if updated.folder_id else "00000000-0000-0000-0000-000000000001"
+    actor = {
+        "type": "user" if current_user else "agent",
+        "id": str(current_user.id) if current_user else None,
+        "name": current_user.email if current_user else None,
+    }
+    publish_event(
+        event_type="artifact.updated",
+        folder_id=folder_id,
+        resource_id=str(artifact_id),
+        payload={
+            "name": updated.name,
+            "artifact_type": updated.type,
+            "updated_at": updated.updated_at.isoformat() if updated.updated_at else None,
+        },
+        actor=actor,
+    )
     return updated
 
 
