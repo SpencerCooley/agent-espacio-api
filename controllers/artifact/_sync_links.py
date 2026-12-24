@@ -20,6 +20,30 @@ def _safe_uuid(val: str) -> UUID | None:
         return None
 
 
+def _collect_tiptap_image_asset_ids(nodes: list, ids: set[str]) -> None:
+    """Recursively collect asset IDs from TipTap image nodes."""
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        if node.get("type") == "image":
+            attrs = node.get("attrs")
+            if isinstance(attrs, dict):
+                asset_id = attrs.get("data-asset-id")
+                if not asset_id:
+                    src = attrs.get("src")
+                    if isinstance(src, str) and "/assets/" in src and "/download" in src:
+                        parts = src.split("/")
+                        for i, part in enumerate(parts):
+                            if part == "assets" and i + 1 < len(parts):
+                                asset_id = parts[i + 1]
+                                break
+                if asset_id and _safe_uuid(asset_id):
+                    ids.add(str(asset_id))
+        children = node.get("content")
+        if isinstance(children, list):
+            _collect_tiptap_image_asset_ids(children, ids)
+
+
 def extract_linked_asset_ids(content: dict | None) -> set[str]:
     """Extract linked_asset_ids from artifact content."""
     if not content or not isinstance(content, dict):
@@ -31,7 +55,13 @@ def extract_linked_asset_ids(content: dict | None) -> set[str]:
     raw = content.get("linked_asset_ids", [])
     if isinstance(raw, list):
         ids.update({str(aid) for aid in raw if aid})
-    
+
+    # Notes: also scan TipTap image nodes for asset references (agents may
+    # omit or send a stale top-level linked_asset_ids list)
+    doc_nodes = content.get("content")
+    if isinstance(doc_nodes, list):
+        _collect_tiptap_image_asset_ids(doc_nodes, ids)
+
     # Maps: extract from geojson feature associations
     geojson = content.get("geojson")
     if isinstance(geojson, dict):
