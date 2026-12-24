@@ -28,17 +28,19 @@ def _artifact_to_feed_dict(artifact: Artifact, sort_order: Optional[int] = None,
     """Serialize an artifact into a feed item dict."""
     meta = artifact.meta or {}
     content = artifact.content or {}
-    cover_asset_id = meta.get("cover_asset_id")
     cover_url = None
-    if cover_asset_id:
+
+    # Gallery mosaic always takes priority for gallery artifacts
+    if artifact.type == "gallery" and gallery_mosaic_exists(artifact.id):
+        cover_url = f"/public/artifacts/{artifact.id}/cover"
+
+    # Explicit featured image fallback
+    cover_asset_id = meta.get("cover_asset_id")
+    if not cover_url and cover_asset_id:
         try:
             cover_url = _build_public_url(cover_asset_id, size=512)
         except Exception:
             pass
-
-    # Gallery mosaic fallback
-    if not cover_url and artifact.type == "gallery" and gallery_mosaic_exists(artifact.id):
-        cover_url = f"/public/artifacts/{artifact.id}/cover"
 
     # Gallery first-image fallback
     if not cover_url and artifact.type == "gallery":

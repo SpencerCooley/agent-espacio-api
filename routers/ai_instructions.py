@@ -186,6 +186,7 @@ Include `description` at the top level and `cover_asset_id` inside `meta` when c
 
 - `description`: Plain text, 1-3 sentences. Used for OG description, Twitter card description, and feed excerpt.
 - `meta.cover_asset_id`: UUID of an existing image asset. Serves as the OG image, Twitter card image, and feed thumbnail. Minimum 512px wide recommended.
+- **gallery exception**: galleries auto-generate a 1200×630 mosaic cover from up to 4 images. When that mosaic exists it takes priority over `meta.cover_asset_id`; `meta.cover_asset_id` is the fallback if no mosaic exists.
 
 ### Per-type behavior
 - **composer**: Already supports `meta.cover_asset_id`, `meta.excerpt`, and `meta.tags`. The `description` field is also used for OG.

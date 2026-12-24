@@ -234,19 +234,19 @@ async def public_view(
                     "slug": pub.get("slug", ""),
                     "allow_public_code_view": pub.get("allow_public_code_view", False),
                 }
-        # Resolve featured image (meta.cover_asset_id) for OG cards / JSON-LD.
-        # Same field the composer and feed use — works for any artifact type.
+        # Resolve cover image for OG cards / JSON-LD / feed cards.
+        # For galleries, the generated 1200x630 mosaic is always preferred.
         cover_url = None
+        if item.type == "gallery" and gallery_mosaic_exists(item.id):
+            cover_url = f"/public/artifacts/{item.id}/cover"
+
+        # Fallback: explicit featured image (meta.cover_asset_id).
         cover_asset_id = (item.meta or {}).get("cover_asset_id")
-        if cover_asset_id:
+        if not cover_url and cover_asset_id:
             try:
                 cover_url = _build_public_url(cover_asset_id, size=512)
             except Exception:
                 pass
-
-        # Gallery mosaic fallback: no explicit cover, but a generated mosaic exists.
-        if not cover_url and item.type == "gallery" and gallery_mosaic_exists(item.id):
-            cover_url = f"/public/artifacts/{item.id}/cover"
 
         # Gallery first-image fallback: bridge the gap before Celery finishes.
         if not cover_url and item.type == "gallery":
@@ -960,13 +960,13 @@ async def public_profile(
         from controllers.asset.signed_url import _build_public_url
         meta = art.meta or {}
         cover_url = None
-        if meta.get("cover_asset_id"):
+        if art.type == "gallery" and gallery_mosaic_exists(art.id):
+            cover_url = f"/public/artifacts/{art.id}/cover"
+        elif meta.get("cover_asset_id"):
             try:
                 cover_url = _build_public_url(meta["cover_asset_id"], size=512)
             except Exception:
                 pass
-        elif art.type == "gallery" and gallery_mosaic_exists(art.id):
-            cover_url = f"/public/artifacts/{art.id}/cover"
         
         content = art.content or {}
         published_at = content.get("published_at") or art.created_at.isoformat()

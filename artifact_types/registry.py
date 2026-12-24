@@ -2614,9 +2614,10 @@ ARTIFACT_TYPES: dict[str, dict[str, Any]] = {
             "  4. Uploading images to the wrong folder. Gallery uploads go to the gallery's folder_id.\n\n"
             "SOCIAL SHARING & DISCOVERABILITY:\n"
             "  The artifact `description` field is used for Open Graph cards, Twitter previews, search results, and feed cards.\n"
-            "  Set a featured image by putting an image asset UUID in `meta.cover_asset_id`. The image appears in social\n"
-            "  cards, the public feed, and search engine rich results. Both fields are optional but strongly\n"
-            "  recommended for any gallery intended to be shared publicly or featured in the feed.\n"
+            "  Galleries automatically get a 1200×630 mosaic cover composed from up to 4 images; when present this mosaic\n"
+            "  takes priority for OG/social/feed covers. `meta.cover_asset_id` is used as a fallback only when no mosaic\n"
+            "  exists (e.g., fewer than 2 valid images). Both description and cover are optional but strongly recommended\n"
+            "  for any gallery intended to be shared publicly or featured in the feed.\n"
             "  Update them via PUT /artifacts/{id} with { \"description\": \"...\", \"meta\": { \"cover_asset_id\": \"uuid\" } }."
         ),
         "content_schema": {
