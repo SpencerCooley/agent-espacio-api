@@ -2351,7 +2351,7 @@ ARTIFACT_TYPES: dict[str, dict[str, Any]] = {
             '        "properties": {\n'
             '          "name": "Waypoint 1",\n'
             '          "description": "Landing zone",\n'
-            '          "style": { "color": "#1976d2", "fillOpacity": 0.3, "strokeWidth": 2 },\n'
+            '          "style": { "color": "#1976d2", "markerSize": 28, "markerOpacity": 1, "fillOpacity": 0.3, "lineOpacity": 1, "strokeWidth": 2 },\n'
             '          "associations": [\n'
             '            { "type": "artifact", "id": "uuid", "name": "Flight Plan", "kind": "note" }\n'
             '          ],\n'
@@ -2373,7 +2373,10 @@ ARTIFACT_TYPES: dict[str, dict[str, Any]] = {
             "  - description: Optional description text\n"
             "  - style.color: Hex color string for the feature\n"
             "  - style.fillOpacity: Fill opacity (0-1) for polygons\n"
-            "  - style.strokeWidth: Line width in pixels\n"
+            "  - style.lineOpacity: Line opacity (0-1) for lines\n"
+            "  - style.markerSize: Marker diameter in pixels for points (8-96)\n"
+            "  - style.markerOpacity: Marker opacity (0-1) for points\n"
+            "  - style.strokeWidth: Line width in pixels for lines and polygon outlines\n"
             "  - associations: Array of linked workspace items (artifacts/assets)\n"
             "  - metadata: Arbitrary JSON object for custom data\n\n"
             "WHEN CREATING A MAP VIA API:\n"
@@ -2487,7 +2490,10 @@ ARTIFACT_TYPES: dict[str, dict[str, Any]] = {
                                                 "properties": {
                                                     "color": {"type": "string", "description": "Hex color string"},
                                                     "fillOpacity": {"type": "number", "minimum": 0, "maximum": 1, "description": "Fill opacity for polygons"},
-                                                    "strokeWidth": {"type": "number", "minimum": 1, "description": "Line width in pixels"}
+                                                    "lineOpacity": {"type": "number", "minimum": 0, "maximum": 1, "description": "Line opacity for lines"},
+                                                    "markerSize": {"type": "number", "minimum": 8, "maximum": 96, "description": "Marker diameter in pixels for points"},
+                                                    "markerOpacity": {"type": "number", "minimum": 0, "maximum": 1, "description": "Marker opacity for points"},
+                                                    "strokeWidth": {"type": "number", "minimum": 1, "description": "Line width in pixels for lines and polygon outlines"}
                                                 }
                                             },
                                             "associations": {
@@ -2546,7 +2552,7 @@ ARTIFACT_TYPES: dict[str, dict[str, Any]] = {
                             "properties": {
                                 "name": "Waypoint 1",
                                 "description": "Landing zone",
-                                "style": {"color": "#1976d2"},
+                                "style": {"color": "#1976d2", "markerSize": 28, "markerOpacity": 1},
                                 "associations": [],
                                 "metadata": {"altitude": "100m", "restricted": True}
                             }

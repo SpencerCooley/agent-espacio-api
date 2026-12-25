@@ -121,4 +121,11 @@ def create_artifact(
     from ._sync_links import sync_artifact_asset_links
     sync_artifact_asset_links(db, artifact)
 
+    if type == "gallery":
+        try:
+            from celery_app.tasks import generate_gallery_mosaic_task
+            generate_gallery_mosaic_task.delay(str(artifact.id))
+        except Exception as e:
+            print(f"[GALLERY] Failed to enqueue mosaic task for {artifact.id}: {e}", flush=True)
+
     return artifact
